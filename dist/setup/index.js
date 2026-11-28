@@ -102067,8 +102067,8 @@ async function findGraalPyVersion(versionSpec, architecture, updateEnvironment, 
     const pipDir = utils_IS_WINDOWS ? 'Scripts' : 'bin';
     const _binDir = external_path_namespaceObject.join(installDir, pipDir);
     const binaryExtension = utils_IS_WINDOWS ? '.exe' : '';
-    const pythonPath = external_path_namespaceObject.join(_binDir, `python${binaryExtension}`);
     const pythonLocation = external_path_namespaceObject.join(installDir, 'bin');
+    const pythonPath = external_path_namespaceObject.join(pythonLocation, `python${binaryExtension}`);
     if (updateEnvironment) {
         exportVariable('pythonLocation', installDir);
         // https://cmake.org/cmake/help/latest/module/FindPython.html#module:FindPython
