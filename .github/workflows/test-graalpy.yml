@@ -114,6 +114,11 @@ jobs:
         with:
           python-version: 'graalpy-25.x'
           check-latest: true
+
+      - name: Check python-path
+        run: ./__tests__/check-python-path.sh '${{ steps.graalpy.outputs.python-path }}'
+        shell: bash
+
       - name: GraalPy and Python version
         run: python --version
 
