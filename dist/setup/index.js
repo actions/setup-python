@@ -102285,19 +102285,36 @@ class PipenvCache extends cache_distributor {
         this.patterns = patterns;
     }
     async getCacheGlobalDirectories() {
-        let virtualEnvRelativePath;
-        // Default virtualenv directories are hardcoded,
-        // because pipenv is not preinstalled on hosted images and virtualenv is not created:
-        // https://github.com/pypa/pipenv/blob/1daaa0de9a0b00d386c6baeb809d8d4ee6795cfd/pipenv/utils.py#L1990-L2002
-        if (process.platform === 'win32') {
-            virtualEnvRelativePath = '.virtualenvs';
+        const inProject = process.env.PIPENV_VENV_IN_PROJECT || '';
+        if (['1', 'true', 'yes', 'on'].includes(inProject.toLowerCase())) {
+            if (process.env.PIPENV_PIPFILE) {
+                return [
+                    external_path_namespaceObject.resolve(external_path_namespaceObject.dirname(process.env.PIPENV_PIPFILE), '.venv')
+                ];
+            }
+            const globber = await create(this.patterns, {
+                followSymbolicLinks: false
+            });
+            const paths = new Set();
+            for await (const file of globber.globGenerator()) {
+                const dir = external_path_namespaceObject.dirname(file);
+                if (external_path_namespaceObject.basename(file) === 'Pipfile.lock' ||
+                    external_fs_namespaceObject.existsSync(external_path_namespaceObject.join(dir, 'Pipfile'))) {
+                    paths.add(external_path_namespaceObject.join(dir, '.venv'));
+                }
+            }
+            return paths.size ? [...paths].sort() : [external_path_namespaceObject.resolve('.venv')];
         }
-        else {
-            virtualEnvRelativePath = '.local/share/virtualenvs';
+        if (process.env.WORKON_HOME) {
+            const workonHome = process.env.WORKON_HOME.replace(/\$\{(\w+)\}|\$(\w+)/g, (match, braced, bare) => process.env[braced || bare] ?? match);
+            return [
+                external_path_namespaceObject.resolve(workonHome.replace(/^~(?=[/\\]|$)/, () => external_os_.homedir()))
+            ];
         }
-        const resolvedPath = external_path_namespaceObject.join(external_os_.homedir(), virtualEnvRelativePath);
-        core_debug(`global cache directory path is ${resolvedPath}`);
-        return [resolvedPath];
+        const defaultPath = process.platform === 'win32'
+            ? '.virtualenvs'
+            : '.local/share/virtualenvs';
+        return [external_path_namespaceObject.join(external_os_.homedir(), defaultPath)];
     }
     async computeKeys() {
         const hash = await glob_hashFiles(this.patterns);

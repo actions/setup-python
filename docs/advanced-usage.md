@@ -349,6 +349,8 @@ steps:
 - run: pipenv install
 ```
 
+Set `PIPENV_VENV_IN_PROJECT: '1'` at the job level to cache each project's `.venv` directory. If you keep environments in a shared directory, set `WORKON_HOME` at the job level so setup-python and Pipenv use the same path.
+
 **Caching poetry dependencies:**
 ```yaml
 steps:

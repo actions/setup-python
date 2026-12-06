@@ -1,6 +1,7 @@
 import {jest, describe, it, expect, beforeEach, afterEach} from '@jest/globals';
 import {fileURLToPath} from 'url';
 import * as path from 'path';
+import * as os from 'os';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -149,6 +150,57 @@ virtualenvs.path = "{cache-dir}/virtualenvs"  # /Users/patrick/Library/Caches/py
   });
 
   describe('Restore dependencies', () => {
+    describe('Pipenv environment locations', () => {
+      const lockfile = '__tests__/data/Pipfile.lock';
+      const projectEnv = path.join(__dirname, 'data', '.venv');
+      const workonHome = path.join(os.homedir(), 'pipenv-envs');
+
+      const defaultPath = path.join(
+        os.homedir(),
+        process.platform === 'win32'
+          ? '.virtualenvs'
+          : '.local/share/virtualenvs'
+      );
+
+      it.each([
+        ['1', lockfile, '', '~/pipenv-envs', projectEnv],
+        ['YES', '__tests__/data/requirements.txt', '', '', projectEnv],
+        ['on', lockfile, 'nested/Pipfile', '', path.resolve('nested/.venv')],
+        ['false', lockfile, '', '~/pipenv-envs', workonHome],
+        ['', lockfile, '', '${VENV_PARENT}/pipenv-envs', workonHome],
+        ['', lockfile, '', '', defaultPath]
+      ])(
+        'resolves Pipenv cache paths (in-project=%s, dependency=%s, pipfile=%s, workon-home=%s)',
+        async (inProject, dependency, pipfile, home, expected) => {
+          const env = jest.replaceProperty(process, 'env', {
+            ...process.env,
+            PIPENV_VENV_IN_PROJECT: inProject,
+            PIPENV_PIPFILE: pipfile,
+            WORKON_HOME: home,
+            VENV_PARENT: os.homedir()
+          });
+          try {
+            const distributor = getCacheDistributor(
+              'pipenv',
+              '3.13',
+              dependency
+            );
+            await distributor.restoreCache();
+            expect(restoreCacheSpy).toHaveBeenCalledWith(
+              [expected],
+              expect.any(String),
+              undefined
+            );
+            expect(saveStateSpy).toHaveBeenCalledWith(State.CACHE_PATHS, [
+              expected
+            ]);
+          } finally {
+            env.restore();
+          }
+        }
+      );
+    });
+
     it.each([
       [
         'pip',

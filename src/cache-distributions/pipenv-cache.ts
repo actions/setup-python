@@ -1,7 +1,7 @@
 import * as glob from '@actions/glob';
 import * as os from 'os';
 import * as path from 'path';
-import * as core from '@actions/core';
+import * as fs from 'fs';
 
 import CacheDistributor from './cache-distributor.js';
 
@@ -14,20 +14,45 @@ class PipenvCache extends CacheDistributor {
   }
 
   protected async getCacheGlobalDirectories() {
-    let virtualEnvRelativePath;
+    const inProject = process.env.PIPENV_VENV_IN_PROJECT || '';
+    if (['1', 'true', 'yes', 'on'].includes(inProject.toLowerCase())) {
+      if (process.env.PIPENV_PIPFILE) {
+        return [
+          path.resolve(path.dirname(process.env.PIPENV_PIPFILE), '.venv')
+        ];
+      }
 
-    // Default virtualenv directories are hardcoded,
-    // because pipenv is not preinstalled on hosted images and virtualenv is not created:
-    // https://github.com/pypa/pipenv/blob/1daaa0de9a0b00d386c6baeb809d8d4ee6795cfd/pipenv/utils.py#L1990-L2002
-    if (process.platform === 'win32') {
-      virtualEnvRelativePath = '.virtualenvs';
-    } else {
-      virtualEnvRelativePath = '.local/share/virtualenvs';
+      const globber = await glob.create(this.patterns, {
+        followSymbolicLinks: false
+      });
+      const paths = new Set<string>();
+      for await (const file of globber.globGenerator()) {
+        const dir = path.dirname(file);
+        if (
+          path.basename(file) === 'Pipfile.lock' ||
+          fs.existsSync(path.join(dir, 'Pipfile'))
+        ) {
+          paths.add(path.join(dir, '.venv'));
+        }
+      }
+      return paths.size ? [...paths].sort() : [path.resolve('.venv')];
     }
-    const resolvedPath = path.join(os.homedir(), virtualEnvRelativePath);
-    core.debug(`global cache directory path is ${resolvedPath}`);
 
-    return [resolvedPath];
+    if (process.env.WORKON_HOME) {
+      const workonHome = process.env.WORKON_HOME.replace(
+        /\$\{(\w+)\}|\$(\w+)/g,
+        (match, braced, bare) => process.env[braced || bare] ?? match
+      );
+      return [
+        path.resolve(workonHome.replace(/^~(?=[/\\]|$)/, () => os.homedir()))
+      ];
+    }
+
+    const defaultPath =
+      process.platform === 'win32'
+        ? '.virtualenvs'
+        : '.local/share/virtualenvs';
+    return [path.join(os.homedir(), defaultPath)];
   }
 
   protected async computeKeys() {
