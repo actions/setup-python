@@ -101412,7 +101412,7 @@ async function installPip(pythonLocation) {
     }
     if (pipVersion) {
         info(`pip-version input is specified. Installing pip version ${pipVersion}`);
-        await exec_exec(`${pythonLocation}/python -m pip install --upgrade pip==${pipVersion} --disable-pip-version-check --no-warn-script-location`);
+        await exec_exec(`${pythonLocation}/python -m pip install pip==${pipVersion} --disable-pip-version-check --no-warn-script-location`);
     }
 }
 async function useCpythonVersion(version, architecture, updateEnvironment, checkLatest, allowPreReleases, freethreaded) {

@@ -76,6 +76,7 @@ jest.unstable_mockModule('../src/install-python.js', () => ({
 // Dynamic imports after mocking
 const core = await import('@actions/core');
 const tc = await import('@actions/tool-cache');
+const exec = await import('@actions/exec');
 const finder = await import('../src/find-python.js');
 const installer = await import('../src/install-python.js');
 
@@ -132,6 +133,21 @@ describe('Finder tests', () => {
     await finder.useCpythonVersion('3.x', 'x64', false, false, false, false);
     expect(spyCoreAddPath).not.toHaveBeenCalled();
     expect(spyCoreExportVariable).not.toHaveBeenCalled();
+  });
+
+  it('installs the exact pip pin without requesting an upgrade', async () => {
+    jest
+      .mocked(core.getInput)
+      .mockImplementation(name => (name === 'pip-version' ? '25.0.1' : ''));
+    jest
+      .mocked(tc.find)
+      .mockReturnValue(path.join(toolDir, 'Python', '3.9.1', 'x64'));
+
+    await finder.useCpythonVersion('3.9.1', 'x64', false, false, false, false);
+
+    const [command] = jest.mocked(exec.exec).mock.calls[0];
+    expect(command.split(' ')).toContain('pip==25.0.1');
+    expect(command.split(' ')).not.toContain('--upgrade');
   });
 
   it('Finds stable Python version if it is not installed, but exists in the manifest', async () => {
