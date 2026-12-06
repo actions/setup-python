@@ -149,6 +149,7 @@ describe('findPyPyToolCache', () => {
   let setOutputSpy: jest.Mock;
 
   beforeEach(() => {
+    jest.mocked(tc.findAllVersions).mockReturnValue([actualPythonVersion]);
     tcFind = tc.find as jest.Mock;
     (tcFind as jest.Mock<typeof tc.find>).mockImplementation(
       (toolname: string, pythonVersion: string) => {
@@ -205,7 +206,7 @@ describe('findPyPyToolCache', () => {
 
   it("PyPy exists on the path, but Python version doesn't match", () => {
     expect(finder.findPyPyToolCache('3.7', 'v7.5.4', architecture)).toEqual({
-      installDir: '',
+      installDir: null,
       resolvedPythonVersion: '',
       resolvedPyPyVersion: ''
     });
@@ -268,6 +269,7 @@ describe('findPyPyVersion', () => {
     setOutputSpy.mockImplementation(() => null);
 
     process.env = {...env};
+    jest.mocked(tc.findAllVersions).mockReturnValue(['3.6.12']);
     tcFind = tc.find as jest.Mock;
     (tcFind as jest.Mock<typeof tc.find>).mockImplementation(
       (tool: string, version: string) => {
@@ -478,6 +480,7 @@ describe('findPyPyVersion', () => {
   });
 
   it('check-latest enabled version is not found and used from toolcache', async () => {
+    jest.mocked(tc.findAllVersions).mockReturnValue(['3.8.8']);
     (tcFind as jest.Mock<typeof tc.find>).mockImplementationOnce(
       (tool: string, version: string) => {
         const semverRange = new semver.Range(version);

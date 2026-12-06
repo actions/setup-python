@@ -50,7 +50,9 @@ export async function findPyPyVersion(
           `Resolved as PyPy ${releaseData.resolvedPyPyVersion} with Python (${releaseData.resolvedPythonVersion})`
         );
         pypyVersionSpec.pythonVersion = releaseData.resolvedPythonVersion;
-        pypyVersionSpec.pypyVersion = releaseData.resolvedPyPyVersion;
+        pypyVersionSpec.pypyVersion = pypyInstall.pypyVersionToSemantic(
+          releaseData.resolvedPyPyVersion
+        );
       } else {
         core.info(
           `Failed to resolve PyPy ${pypyVersionSpec.pypyVersion} with Python (${pypyVersionSpec.pythonVersion}) from manifest`
@@ -110,36 +112,39 @@ export function findPyPyToolCache(
   pypyVersion: string,
   architecture: string
 ) {
-  let resolvedPyPyVersion = '';
-  let resolvedPythonVersion = '';
-  let installDir: string | null = IS_WINDOWS
-    ? findPyPyInstallDirForWindows(pythonVersion)
-    : tc.find('PyPy', pythonVersion, architecture);
+  const architectures = IS_WINDOWS ? WINDOWS_ARCHS : [architecture];
+  for (const arch of architectures) {
+    const candidates = semver.valid(pythonVersion)
+      ? [pythonVersion]
+      : tc
+          .findAllVersions('PyPy', arch)
+          .filter(version => semver.satisfies(version, pythonVersion))
+          .sort(semver.rcompare);
 
-  if (installDir) {
-    // 'tc.find' finds tool based on Python version but we also need to check
-    // whether PyPy version satisfies requested version.
-    resolvedPythonVersion = getPyPyVersionFromPath(installDir);
-    resolvedPyPyVersion = readExactPyPyVersionFile(installDir);
+    for (const candidate of candidates) {
+      const installDir = tc.find('PyPy', candidate, arch);
+      if (!installDir) continue;
 
-    const isPyPyVersionSatisfies = semver.satisfies(
-      resolvedPyPyVersion,
-      pypyVersion
-    );
-    if (!isPyPyVersionSatisfies) {
-      installDir = null;
-      resolvedPyPyVersion = '';
-      resolvedPythonVersion = '';
+      const resolvedPyPyVersion = readExactPyPyVersionFile(installDir);
+      if (
+        semver.satisfies(
+          pypyInstall.pypyVersionToSemantic(resolvedPyPyVersion),
+          pypyVersion
+        )
+      ) {
+        return {
+          installDir,
+          resolvedPythonVersion: getPyPyVersionFromPath(installDir),
+          resolvedPyPyVersion
+        };
+      }
     }
   }
 
-  if (!installDir) {
-    core.info(
-      `PyPy version ${pythonVersion} (${pypyVersion}) was not found in the local cache`
-    );
-  }
-
-  return {installDir, resolvedPythonVersion, resolvedPyPyVersion};
+  core.info(
+    `PyPy version ${pythonVersion} (${pypyVersion}) was not found in the local cache`
+  );
+  return {installDir: null, resolvedPythonVersion: '', resolvedPyPyVersion: ''};
 }
 
 export function parsePyPyVersion(versionSpec: string): IPyPyVersionSpec {
@@ -180,15 +185,4 @@ export function parsePyPyVersion(versionSpec: string): IPyPyVersionSpec {
     pypyVersion: pypyVersion,
     pythonVersion: pythonVersion
   };
-}
-
-export function findPyPyInstallDirForWindows(pythonVersion: string): string {
-  let installDir = '';
-
-  WINDOWS_ARCHS.forEach(
-    architecture =>
-      (installDir = installDir || tc.find('PyPy', pythonVersion, architecture))
-  );
-
-  return installDir;
 }
