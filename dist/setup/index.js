@@ -101898,7 +101898,7 @@ async function findPyPyVersion(versionSpec, architecture, updateEnvironment, che
             if (releaseData) {
                 info(`Resolved as PyPy ${releaseData.resolvedPyPyVersion} with Python (${releaseData.resolvedPythonVersion})`);
                 pypyVersionSpec.pythonVersion = releaseData.resolvedPythonVersion;
-                pypyVersionSpec.pypyVersion = releaseData.resolvedPyPyVersion;
+                pypyVersionSpec.pypyVersion = pypyVersionToSemantic(releaseData.resolvedPyPyVersion);
             }
             else {
                 info(`Failed to resolve PyPy ${pypyVersionSpec.pypyVersion} with Python (${pypyVersionSpec.pythonVersion}) from manifest`);
@@ -101932,27 +101932,29 @@ async function findPyPyVersion(versionSpec, architecture, updateEnvironment, che
     return { resolvedPyPyVersion, resolvedPythonVersion };
 }
 function findPyPyToolCache(pythonVersion, pypyVersion, architecture) {
-    let resolvedPyPyVersion = '';
-    let resolvedPythonVersion = '';
-    let installDir = utils_IS_WINDOWS
-        ? findPyPyInstallDirForWindows(pythonVersion)
-        : find('PyPy', pythonVersion, architecture);
-    if (installDir) {
-        // 'tc.find' finds tool based on Python version but we also need to check
-        // whether PyPy version satisfies requested version.
-        resolvedPythonVersion = getPyPyVersionFromPath(installDir);
-        resolvedPyPyVersion = readExactPyPyVersionFile(installDir);
-        const isPyPyVersionSatisfies = node_modules_semver.satisfies(resolvedPyPyVersion, pypyVersion);
-        if (!isPyPyVersionSatisfies) {
-            installDir = null;
-            resolvedPyPyVersion = '';
-            resolvedPythonVersion = '';
+    const architectures = utils_IS_WINDOWS ? WINDOWS_ARCHS : [architecture];
+    for (const arch of architectures) {
+        const candidates = node_modules_semver.valid(pythonVersion)
+            ? [pythonVersion]
+            : findAllVersions('PyPy', arch)
+                .filter(version => node_modules_semver.satisfies(version, pythonVersion))
+                .sort(node_modules_semver.rcompare);
+        for (const candidate of candidates) {
+            const installDir = find('PyPy', candidate, arch);
+            if (!installDir)
+                continue;
+            const resolvedPyPyVersion = readExactPyPyVersionFile(installDir);
+            if (node_modules_semver.satisfies(pypyVersionToSemantic(resolvedPyPyVersion), pypyVersion)) {
+                return {
+                    installDir,
+                    resolvedPythonVersion: getPyPyVersionFromPath(installDir),
+                    resolvedPyPyVersion
+                };
+            }
         }
     }
-    if (!installDir) {
-        info(`PyPy version ${pythonVersion} (${pypyVersion}) was not found in the local cache`);
-    }
-    return { installDir, resolvedPythonVersion, resolvedPyPyVersion };
+    info(`PyPy version ${pythonVersion} (${pypyVersion}) was not found in the local cache`);
+    return { installDir: null, resolvedPythonVersion: '', resolvedPyPyVersion: '' };
 }
 function parsePyPyVersion(versionSpec) {
     const versions = versionSpec.split('-').filter(item => !!item);
@@ -101981,11 +101983,6 @@ function parsePyPyVersion(versionSpec) {
         pypyVersion: pypyVersion,
         pythonVersion: pythonVersion
     };
-}
-function findPyPyInstallDirForWindows(pythonVersion) {
-    let installDir = '';
-    WINDOWS_ARCHS.forEach(architecture => (installDir = installDir || find('PyPy', pythonVersion, architecture)));
-    return installDir;
 }
 
 ;// CONCATENATED MODULE: ./src/install-graalpy.ts

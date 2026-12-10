@@ -1,6 +1,7 @@
 import {jest, describe, it, expect, beforeEach, afterEach} from '@jest/globals';
 import {fileURLToPath} from 'url';
 import * as io from '@actions/io';
+import {HttpClient} from '@actions/http-client';
 import os from 'os';
 import fs from 'fs';
 import path from 'path';
@@ -77,6 +78,7 @@ jest.unstable_mockModule('../src/install-python.js', () => ({
 const core = await import('@actions/core');
 const tc = await import('@actions/tool-cache');
 const finder = await import('../src/find-python.js');
+const {findPyPyVersion} = await import('../src/find-pypy.js');
 const installer = await import('../src/install-python.js');
 
 import manifestData from './data/versions-manifest.json' with {type: 'json'};
@@ -123,6 +125,42 @@ describe('Finder tests', () => {
       expect.anything()
     );
   });
+
+  it.each([
+    ['pypy3.9-v7.3.9', '3.9.13', '7.3.9'],
+    ['pypy3.9-v7.3.8rc2', '3.9.12', '7.3.8rc2'],
+    ['pypy3.9', '3.9.14', '7.3.10']
+  ])(
+    'resolves %s from the tool cache',
+    async (spec, pythonVersion, pypyVersion) => {
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pypy-cache-'));
+      process.env.RUNNER_TOOL_CACHE = root;
+      const getJson = jest
+        .spyOn(HttpClient.prototype, 'getJson')
+        .mockRejectedValue(new Error('unexpected network request'));
+      try {
+        for (const [python, pypy] of [
+          ['3.9.12', '7.3.8rc2'],
+          ['3.9.13', '7.3.9'],
+          ['3.9.14', '7.3.10']
+        ]) {
+          const dir = path.join(root, 'PyPy', python, 'x64');
+          fs.mkdirSync(dir, {recursive: true});
+          fs.writeFileSync(path.join(dir, 'PYPY_VERSION'), pypy);
+          fs.writeFileSync(`${dir}.complete`, '');
+        }
+        await expect(
+          findPyPyVersion(spec, 'x64', false, false, false)
+        ).resolves.toEqual({
+          resolvedPythonVersion: pythonVersion,
+          resolvedPyPyVersion: pypyVersion
+        });
+        expect(getJson).not.toHaveBeenCalled();
+      } finally {
+        fs.rmSync(root, {recursive: true, force: true});
+      }
+    }
+  );
 
   it('Finds Python if it is installed without environment update', async () => {
     const pythonDir: string = path.join(toolDir, 'Python', '3.0.0', 'x64');
