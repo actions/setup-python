@@ -384,9 +384,18 @@ describe('installPyPy', () => {
       path.join(toolDir, 'PyPy', '3.6.12', architecture)
     );
     const pythonBinary = path.join(pythonLocation, 'python');
-    expect(spyExec).toHaveBeenCalledWith(
-      `${pythonBinary} -m pip install --upgrade --force-reinstall pip`
-    );
+    expect(spyExec).toHaveBeenCalledWith(`"${pythonBinary}"`, [
+      '-m',
+      'ensurepip'
+    ]);
+    expect(spyExec).toHaveBeenCalledWith(`"${pythonBinary}"`, [
+      '-m',
+      'pip',
+      'install',
+      '--upgrade',
+      '--force-reinstall',
+      'pip'
+    ]);
   });
 
   it('found and install PyPy, pre-release fallback', async () => {
