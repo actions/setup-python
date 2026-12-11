@@ -175,11 +175,16 @@ async function createPyPySymlink(
 async function installPip(pythonLocation: string) {
   core.info('Installing and updating pip');
   const pythonBinary = path.join(pythonLocation, 'python');
-  await exec.exec(`${pythonBinary} -m ensurepip`);
+  await exec.exec(`"${pythonBinary}"`, ['-m', 'ensurepip']);
 
-  await exec.exec(
-    `${pythonLocation}/python -m pip install --ignore-installed pip`
-  );
+  await exec.exec(`"${pythonBinary}"`, [
+    '-m',
+    'pip',
+    'install',
+    '--upgrade',
+    '--force-reinstall',
+    'pip'
+  ]);
 }
 
 export function findRelease(
