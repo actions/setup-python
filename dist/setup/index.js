@@ -102369,10 +102369,17 @@ class PipCache extends cache_distributor {
         // or spawn must be started with the shell option enabled for getExecOutput
         // Related issue: https://github.com/actions/setup-python/issues/328
         if (this.pythonExecutable) {
-            // Keep user-installed pip available while avoiding imports from the workspace.
+            // Ignore workflow import paths before Python starts, without disabling user-site pip.
+            const env = {};
+            for (const [key, value] of Object.entries(process.env)) {
+                if (value !== undefined && key.toUpperCase() !== 'PYTHONPATH') {
+                    env[key] = value;
+                }
+            }
+            // Python -c also adds the current working directory independently of PYTHONPATH.
             const pip = "import sys; sys.path = sys.path[1:] if sys.path[:1] == [''] else sys.path; " +
                 "import runpy; runpy.run_module('pip', run_name='__main__', alter_sys=True)";
-            ({ stdout, stderr, exitCode } = await getExecOutput(this.pythonExecutable, ['-c', pip, 'cache', 'dir']));
+            ({ stdout, stderr, exitCode } = await getExecOutput(this.pythonExecutable, ['-c', pip, 'cache', 'dir'], { env }));
         }
         else if (utils_IS_WINDOWS) {
             const execPromisify = external_util_default().promisify(external_child_process_namespaceObject.exec);

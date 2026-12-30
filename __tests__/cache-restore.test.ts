@@ -138,22 +138,48 @@ virtualenvs.path = "{cache-dir}/virtualenvs"  # /Users/patrick/Library/Caches/py
   });
 
   it('runs pip with the PATH Python when caching without a requested version', async () => {
-    const distributor = getCacheDistributor(
-      'pip',
-      'path-3.12.9-cpython-3.12.9.final.0-x86_64-64-cpython-312-x86_64-linux-gnu-gil',
-      '__tests__/data/requirements.txt',
-      'python3'
-    );
-    await distributor.restoreCache();
+    const importPath = path.resolve('workspace-fixture');
+    const userBase = path.resolve('user-base-fixture');
+    const environment = jest.replaceProperty(process, 'env', {
+      ...process.env,
+      PYTHONPATH: importPath,
+      PYTHONUSERBASE: userBase
+    });
+    try {
+      const distributor = getCacheDistributor(
+        'pip',
+        'path-3.12.9-cpython-3.12.9.final.0-x86_64-64-cpython-312-x86_64-linux-gnu-gil',
+        '__tests__/data/requirements.txt',
+        'python3'
+      );
+      await distributor.restoreCache();
 
-    expect(getExecOutputSpy).toHaveBeenCalledWith('python3', [
-      '-c',
-      expect.stringContaining("runpy.run_module('pip'"),
-      'cache',
-      'dir'
-    ]);
-    expect(getExecOutputSpy).not.toHaveBeenCalledWith('pip cache dir');
-    expect(restoreCacheSpy).toHaveBeenCalledTimes(1);
+      expect(getExecOutputSpy).toHaveBeenCalledWith(
+        'python3',
+        [
+          '-c',
+          expect.stringContaining("runpy.run_module('pip'"),
+          'cache',
+          'dir'
+        ],
+        expect.objectContaining({
+          env: expect.objectContaining({PYTHONUSERBASE: userBase})
+        })
+      );
+      const pipCall = getExecOutputSpy.mock.calls.find(
+        ([executable]) => executable === 'python3'
+      );
+      expect(pipCall?.[2]).toEqual(
+        expect.not.objectContaining({
+          env: expect.objectContaining({PYTHONPATH: expect.anything()})
+        })
+      );
+      expect(process.env.PYTHONPATH).toBe(importPath);
+      expect(getExecOutputSpy).not.toHaveBeenCalledWith('pip cache dir');
+      expect(restoreCacheSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      environment.restore();
+    }
   });
 
   it('rebinds a Poetry virtualenv to the Python selected from PATH', async () => {
