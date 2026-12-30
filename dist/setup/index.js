@@ -102352,10 +102352,12 @@ class CacheDistributor {
 
 class PipCache extends cache_distributor {
     pythonVersion;
+    pythonExecutable;
     cacheDependencyBackupPath = CACHE_DEPENDENCY_BACKUP_PATH;
-    constructor(pythonVersion, cacheDependencyPath = '**/requirements.txt') {
+    constructor(pythonVersion, cacheDependencyPath = '**/requirements.txt', pythonExecutable) {
         super('pip', cacheDependencyPath);
         this.pythonVersion = pythonVersion;
+        this.pythonExecutable = pythonExecutable;
     }
     async getCacheGlobalDirectories() {
         let exitCode = 0;
@@ -102366,7 +102368,20 @@ class PipCache extends cache_distributor {
         // because the getExecOutput gives a non-zero code or writes to stderr for pip 22.0.2,
         // or spawn must be started with the shell option enabled for getExecOutput
         // Related issue: https://github.com/actions/setup-python/issues/328
-        if (utils_IS_WINDOWS) {
+        if (this.pythonExecutable) {
+            // Ignore workflow import paths before Python starts, without disabling user-site pip.
+            const env = {};
+            for (const [key, value] of Object.entries(process.env)) {
+                if (value !== undefined && key.toUpperCase() !== 'PYTHONPATH') {
+                    env[key] = value;
+                }
+            }
+            // Python -c also adds the current working directory independently of PYTHONPATH.
+            const pip = "import sys; sys.path = sys.path[1:] if sys.path[:1] == [''] else sys.path; " +
+                "import runpy; runpy.run_module('pip', run_name='__main__', alter_sys=True)";
+            ({ stdout, stderr, exitCode } = await getExecOutput(this.pythonExecutable, ['-c', pip, 'cache', 'dir'], { env }));
+        }
+        else if (utils_IS_WINDOWS) {
             const execPromisify = external_util_default().promisify(external_child_process_namespaceObject.exec);
             try {
                 ({ stdout, stderr } = await execPromisify('pip cache dir'));
@@ -102460,11 +102475,13 @@ class PoetryCache extends cache_distributor {
     pythonVersion;
     patterns;
     poetryProjects;
-    constructor(pythonVersion, patterns = '**/poetry.lock', poetryProjects = new Set()) {
+    pythonExecutable;
+    constructor(pythonVersion, patterns = '**/poetry.lock', poetryProjects = new Set(), pythonExecutable = 'python') {
         super('poetry', patterns);
         this.pythonVersion = pythonVersion;
         this.patterns = patterns;
         this.poetryProjects = poetryProjects;
+        this.pythonExecutable = pythonExecutable;
     }
     async getCacheGlobalDirectories() {
         // Same virtualenvs path may appear for different projects, hence we use a Set
@@ -102499,7 +102516,7 @@ class PoetryCache extends cache_distributor {
         await super.handleLoadedCache();
         // After the cache is loaded -- make sure virtualenvs use the correct Python version (the one that we have just installed).
         // This will handle invalid caches, recreating virtualenvs if necessary.
-        const pythonLocation = await which('python');
+        const pythonLocation = await which(this.pythonExecutable);
         if (pythonLocation) {
             core_debug(`pythonLocation is ${pythonLocation}`);
         }
@@ -102541,20 +102558,22 @@ var PackageManagers;
     PackageManagers["Pipenv"] = "pipenv";
     PackageManagers["Poetry"] = "poetry";
 })(PackageManagers || (PackageManagers = {}));
-function getCacheDistributor(packageManager, pythonVersion, cacheDependencyPath) {
+function getCacheDistributor(packageManager, pythonVersion, cacheDependencyPath, pythonExecutable) {
     switch (packageManager) {
         case PackageManagers.Pip:
-            return new pip_cache(pythonVersion, cacheDependencyPath);
+            return new pip_cache(pythonVersion, cacheDependencyPath, pythonExecutable);
         case PackageManagers.Pipenv:
             return new pipenv_cache(pythonVersion, cacheDependencyPath);
         case PackageManagers.Poetry:
-            return new poetry_cache(pythonVersion, cacheDependencyPath);
+            return new poetry_cache(pythonVersion, cacheDependencyPath, undefined, pythonExecutable);
         default:
             throw new Error(`Caching for '${packageManager}' is not supported`);
     }
 }
 
 ;// CONCATENATED MODULE: ./src/setup-python.ts
+
+
 
 
 
@@ -102584,10 +102603,46 @@ function warnIfMirrorUnsupported(versionSpec) {
     const implementation = isPyPyVersion(versionSpec) ? 'PyPy' : 'GraalPy';
     warning(`The 'mirror' input only applies to CPython distributions and is ignored for ${implementation} ('${versionSpec}'), which is downloaded from its own upstream source.`);
 }
-async function cacheDependencies(cache, pythonVersion) {
+async function cacheDependencies(cache, pythonVersion, pythonExecutable) {
     const cacheDependencyPath = getInput('cache-dependency-path') || undefined;
-    const cacheDistributor = getCacheDistributor(cache, pythonVersion, cacheDependencyPath);
+    const cacheDistributor = getCacheDistributor(cache, pythonVersion, cacheDependencyPath, pythonExecutable);
     await cacheDistributor.restoreCache();
+}
+async function findPathPython() {
+    for (const python of ['python', 'python3']) {
+        if (await which(python)) {
+            return python;
+        }
+    }
+    throw new Error("Dependency caching needs 'python' or 'python3' on PATH. Install Python first or set the 'python-version' input.");
+}
+async function getPathPythonVersion(python, cache) {
+    // Node and the Python on PATH can have different architectures.
+    const script = [
+        'import hashlib, os, platform, struct, sys, sysconfig',
+        'implementation = sys.implementation',
+        "abi = sysconfig.get_config_var('SOABI') or sysconfig.get_platform()",
+        "gil = 't' if sysconfig.get_config_var('Py_GIL_DISABLED') else 'gil'",
+        'identity = (platform.python_version(), implementation.name, ' +
+            "'.'.join(map(str, implementation.version)), platform.machine(), " +
+            "str(struct.calcsize('P') * 8), abi, gil)",
+        // Cached virtual environments can link to the executable by absolute path.
+        "identity += (hashlib.sha256(os.fsencode(os.path.normcase(sys.executable))).hexdigest()[:16],) if sys.argv[1] in ('poetry', 'pipenv') else ()",
+        "print('-'.join(identity))"
+    ].join('; ');
+    let stdout;
+    try {
+        ({ stdout } = await getExecOutput(python, ['-I', '-S', '-c', script, cache], { silent: true }));
+    }
+    catch (error) {
+        throw new Error(`Could not run '${python}' on PATH for dependency caching. Check the executable or set the 'python-version' input.`, { cause: error });
+    }
+    const version = stdout.trim();
+    if (!/^\d+\.\d+\.\d+[a-zA-Z0-9._+-]{0,120}$/.test(version)) {
+        throw new Error(`Could not determine the version of '${python}' on PATH.`);
+    }
+    // This identity describes the runner's Python, not an action-managed install.
+    return `path-${version}`;
 }
 function resolveVersionInputFromDefaultFile() {
     const couples = [
@@ -102673,6 +102728,11 @@ async function run() {
         }
         else {
             warning('The `python-version` input is not set.  The version of Python currently in `PATH` will be used.');
+            const cache = getInput('cache');
+            if (cache && isCacheFeatureAvailable()) {
+                const python = await findPathPython();
+                await cacheDependencies(cache, await getPathPythonVersion(python, cache), python);
+            }
         }
         const matchersPath = external_path_namespaceObject.join(external_path_namespaceObject.dirname((0,external_url_.fileURLToPath)(import.meta.url)), '../..', '.github');
         info(`##[add-matcher]${external_path_namespaceObject.join(matchersPath, 'python.json')}`);
