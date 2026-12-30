@@ -15,7 +15,8 @@ class PipCache extends CacheDistributor {
 
   constructor(
     private pythonVersion: string,
-    cacheDependencyPath = '**/requirements.txt'
+    cacheDependencyPath = '**/requirements.txt',
+    private pythonExecutable?: string
   ) {
     super('pip', cacheDependencyPath);
   }
@@ -30,7 +31,16 @@ class PipCache extends CacheDistributor {
     // because the getExecOutput gives a non-zero code or writes to stderr for pip 22.0.2,
     // or spawn must be started with the shell option enabled for getExecOutput
     // Related issue: https://github.com/actions/setup-python/issues/328
-    if (IS_WINDOWS) {
+    if (this.pythonExecutable) {
+      // Keep user-installed pip available while avoiding imports from the workspace.
+      const pip =
+        "import sys; sys.path = sys.path[1:] if sys.path[:1] == [''] else sys.path; " +
+        "import runpy; runpy.run_module('pip', run_name='__main__', alter_sys=True)";
+      ({stdout, stderr, exitCode} = await exec.getExecOutput(
+        this.pythonExecutable,
+        ['-c', pip, 'cache', 'dir']
+      ));
+    } else if (IS_WINDOWS) {
       const execPromisify = utils.promisify(child_process.exec);
       try {
         ({stdout, stderr} = await execPromisify('pip cache dir'));

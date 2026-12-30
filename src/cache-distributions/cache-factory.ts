@@ -11,15 +11,21 @@ export enum PackageManagers {
 export function getCacheDistributor(
   packageManager: string,
   pythonVersion: string,
-  cacheDependencyPath: string | undefined
+  cacheDependencyPath: string | undefined,
+  pythonExecutable?: string
 ) {
   switch (packageManager) {
     case PackageManagers.Pip:
-      return new PipCache(pythonVersion, cacheDependencyPath);
+      return new PipCache(pythonVersion, cacheDependencyPath, pythonExecutable);
     case PackageManagers.Pipenv:
       return new PipenvCache(pythonVersion, cacheDependencyPath);
     case PackageManagers.Poetry:
-      return new PoetryCache(pythonVersion, cacheDependencyPath);
+      return new PoetryCache(
+        pythonVersion,
+        cacheDependencyPath,
+        undefined,
+        pythonExecutable
+      );
     default:
       throw new Error(`Caching for '${packageManager}' is not supported`);
   }

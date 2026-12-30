@@ -11,7 +11,8 @@ class PoetryCache extends CacheDistributor {
   constructor(
     private pythonVersion: string,
     protected patterns: string = '**/poetry.lock',
-    protected poetryProjects: Set<string> = new Set<string>()
+    protected poetryProjects: Set<string> = new Set<string>(),
+    private pythonExecutable = 'python'
   ) {
     super('poetry', patterns);
   }
@@ -62,7 +63,7 @@ class PoetryCache extends CacheDistributor {
     // After the cache is loaded -- make sure virtualenvs use the correct Python version (the one that we have just installed).
     // This will handle invalid caches, recreating virtualenvs if necessary.
 
-    const pythonLocation = await io.which('python');
+    const pythonLocation = await io.which(this.pythonExecutable);
     if (pythonLocation) {
       core.debug(`pythonLocation is ${pythonLocation}`);
     } else {

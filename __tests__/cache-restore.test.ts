@@ -108,7 +108,7 @@ virtualenvs.path = "{cache-dir}/virtualenvs"  # /Users/patrick/Library/Caches/py
     (
       getExecOutputSpy as jest.Mock<typeof exec.getExecOutput>
     ).mockImplementation(async (input: string) => {
-      if (input.includes('pip')) {
+      if (input === 'python3' || input.includes('pip')) {
         return {stdout: 'pip', stderr: '', exitCode: 0};
       }
       if (input.includes('poetry')) {
@@ -135,6 +135,43 @@ virtualenvs.path = "{cache-dir}/virtualenvs"  # /Users/patrick/Library/Caches/py
 
     whichSpy = io.which as jest.Mock;
     whichSpy.mockImplementation(() => '/path/to/python');
+  });
+
+  it('runs pip with the PATH Python when caching without a requested version', async () => {
+    const distributor = getCacheDistributor(
+      'pip',
+      'path-3.12.9-cpython-3.12.9.final.0-x86_64-64-cpython-312-x86_64-linux-gnu-gil',
+      '__tests__/data/requirements.txt',
+      'python3'
+    );
+    await distributor.restoreCache();
+
+    expect(getExecOutputSpy).toHaveBeenCalledWith('python3', [
+      '-c',
+      expect.stringContaining("runpy.run_module('pip'"),
+      'cache',
+      'dir'
+    ]);
+    expect(getExecOutputSpy).not.toHaveBeenCalledWith('pip cache dir');
+    expect(restoreCacheSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('rebinds a Poetry virtualenv to the Python selected from PATH', async () => {
+    whichSpy.mockResolvedValue('/path/to/python3');
+    const distributor = getCacheDistributor(
+      'poetry',
+      'path-3.12.9',
+      '__tests__/data/poetry.lock',
+      'python3'
+    );
+    await distributor.restoreCache();
+
+    expect(whichSpy).toHaveBeenCalledWith('python3');
+    expect(getExecOutputSpy).toHaveBeenCalledWith(
+      'poetry',
+      ['env', 'use', '/path/to/python3'],
+      expect.objectContaining({ignoreReturnCode: true})
+    );
   });
 
   describe('Validate provided package manager', () => {

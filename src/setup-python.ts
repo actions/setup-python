@@ -1,4 +1,6 @@
 import * as core from '@actions/core';
+import * as exec from '@actions/exec';
+import * as io from '@actions/io';
 import * as finder from './find-python.js';
 import * as finderPyPy from './find-pypy.js';
 import * as finderGraalPy from './find-graalpy.js';
@@ -39,15 +41,70 @@ function warnIfMirrorUnsupported(versionSpec: string) {
   );
 }
 
-async function cacheDependencies(cache: string, pythonVersion: string) {
+async function cacheDependencies(
+  cache: string,
+  pythonVersion: string,
+  pythonExecutable?: string
+) {
   const cacheDependencyPath =
     core.getInput('cache-dependency-path') || undefined;
   const cacheDistributor = getCacheDistributor(
     cache,
     pythonVersion,
-    cacheDependencyPath
+    cacheDependencyPath,
+    pythonExecutable
   );
   await cacheDistributor.restoreCache();
+}
+
+async function findPathPython(): Promise<string> {
+  for (const python of ['python', 'python3']) {
+    if (await io.which(python)) {
+      return python;
+    }
+  }
+  throw new Error(
+    "Dependency caching needs 'python' or 'python3' on PATH. Install Python first or set the 'python-version' input."
+  );
+}
+
+async function getPathPythonVersion(
+  python: string,
+  cache: string
+): Promise<string> {
+  // Node and the Python on PATH can have different architectures.
+  const script = [
+    'import hashlib, os, platform, struct, sys, sysconfig',
+    'implementation = sys.implementation',
+    "abi = sysconfig.get_config_var('SOABI') or sysconfig.get_platform()",
+    "gil = 't' if sysconfig.get_config_var('Py_GIL_DISABLED') else 'gil'",
+    'identity = (platform.python_version(), implementation.name, ' +
+      "'.'.join(map(str, implementation.version)), platform.machine(), " +
+      "str(struct.calcsize('P') * 8), abi, gil)",
+    // Cached virtual environments can link to the executable by absolute path.
+    "identity += (hashlib.sha256(os.fsencode(os.path.normcase(sys.executable))).hexdigest()[:16],) if sys.argv[1] in ('poetry', 'pipenv') else ()",
+    "print('-'.join(identity))"
+  ].join('; ');
+  let stdout: string;
+  try {
+    ({stdout} = await exec.getExecOutput(
+      python,
+      ['-I', '-S', '-c', script, cache],
+      {silent: true}
+    ));
+  } catch (error) {
+    throw new Error(
+      `Could not run '${python}' on PATH for dependency caching. Check the executable or set the 'python-version' input.`,
+      {cause: error}
+    );
+  }
+
+  const version = stdout.trim();
+  if (!/^\d+\.\d+\.\d+[a-zA-Z0-9._+-]{0,120}$/.test(version)) {
+    throw new Error(`Could not determine the version of '${python}' on PATH.`);
+  }
+  // This identity describes the runner's Python, not an action-managed install.
+  return `path-${version}`;
 }
 
 function resolveVersionInputFromDefaultFile(): string[] {
@@ -168,6 +225,15 @@ async function run() {
       core.warning(
         'The `python-version` input is not set.  The version of Python currently in `PATH` will be used.'
       );
+      const cache = core.getInput('cache');
+      if (cache && isCacheFeatureAvailable()) {
+        const python = await findPathPython();
+        await cacheDependencies(
+          cache,
+          await getPathPythonVersion(python, cache),
+          python
+        );
+      }
     }
     const matchersPath = path.join(
       path.dirname(fileURLToPath(import.meta.url)),
