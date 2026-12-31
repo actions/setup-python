@@ -11,6 +11,10 @@ This action provides the following functionality for GitHub Actions users:
 - Optionally caching dependencies for pip, pipenv and poetry
 - Registering problem matchers for error output
 
+## What's new in V7
+
+- Migrated action internals to ESM for compatibility with latest `@actions/*` packages. No changes to action inputs, outputs, or behavior.
+
 ## Breaking changes in V6
 
 - Upgraded action from node20 to node24
@@ -25,8 +29,8 @@ See [action.yml](action.yml)
 **Python**
 ```yaml
 steps:
-- uses: actions/checkout@v6
-- uses: actions/setup-python@v6
+- uses: actions/checkout@v7
+- uses: actions/setup-python@v7
   with:
     python-version: '3.13' 
 - run: python my_script.py
@@ -35,18 +39,18 @@ steps:
 **PyPy**
 ```yaml
 steps:
-- uses: actions/checkout@v6
-- uses: actions/setup-python@v6 
+- uses: actions/checkout@v7
+- uses: actions/setup-python@v7 
   with:
-    python-version: 'pypy3.10' 
+    python-version: 'pypy3.11' 
 - run: python my_script.py
 ```
 
 **GraalPy**
 ```yaml
 steps:
-- uses: actions/checkout@v6
-- uses: actions/setup-python@v6 
+- uses: actions/checkout@v7
+- uses: actions/setup-python@v7 
   with:
     python-version: 'graalpy-24.0' 
 - run: python my_script.py
@@ -55,8 +59,8 @@ steps:
 **Free threaded Python**
 ```yaml
 steps:
-- uses: actions/checkout@v6
-- uses: actions/setup-python@v6
+- uses: actions/checkout@v7
+- uses: actions/setup-python@v7
   with:
     python-version: '3.13t'
 - run: python my_script.py
@@ -90,8 +94,8 @@ The action defaults to searching for a dependency file (`requirements.txt` or `p
 
 ```yaml
 steps:
-- uses: actions/checkout@v6
-- uses: actions/setup-python@v6
+- uses: actions/checkout@v7
+- uses: actions/setup-python@v7
   with:
     python-version: '3.13'
     cache: 'pip' # caching pip dependencies
@@ -118,7 +122,6 @@ See examples of using `cache` and `cache-dependency-path` for `pipenv` and `poet
 - [Using `setup-python` on GHES](docs/advanced-usage.md#using-setup-python-on-ghes)
 - [Allow pre-releases](docs/advanced-usage.md#allow-pre-releases)
 - [Using the pip-version input](docs/advanced-usage.md#using-the-pip-version-input)
-- [Using the pip-install input](docs/advanced-usage.md#using-the-pip-install-input)
 
 ## Recommended permissions
 

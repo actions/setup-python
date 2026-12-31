@@ -22,31 +22,24 @@ jobs:
       matrix:
         os:
           [
-            macos-latest,
-            windows-latest,
             ubuntu-22.04,
-            ubuntu-22.04-arm,
-            ubuntu-24.04-arm,
             ubuntu-latest,
-            macos-15-intel
+            ubuntu-24.04-arm,
+            windows-latest,
+            macos-15-intel,
+            macos-latest
           ]
         pypy:
-          - 'pypy-2.7'
-          - 'pypy-3.10'
-          - 'pypy3.9'
-          - 'pypy-2.7-v7.3.17'
-          - 'pypy-3.10-v7.3.17'
-          - 'pypy-3.10-v7.3.16'
-          - 'pypy-3.10-v7.3.x'
-          - 'pypy-3.10-v7.x'
-          - 'pypy-2.7-v7.3.12rc1'
+          - 'pypy-3.11'
+          - 'pypy-3.11-v7.3.23'
+          - 'pypy-3.11-v7.3.x'
+          - 'pypy-3.11-v7.x'
           - 'pypy-3.11-nightly'
-          - 'pypy3.10-v7.3.17'
-          - 'pypy3.11-v7.3.19'
+          - 'pypy3.11-v7.3.23'
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: setup-python ${{ matrix.pypy }}
         id: setup-python
@@ -85,20 +78,19 @@ jobs:
       fail-fast: false
       matrix:
         os:
-          - macos-15-intel
-          - macos-14
-          - macos-15
-          - windows-2022
-          - windows-2025
-          - ubuntu-22.04
-          - ubuntu-24.04
-          - ubuntu-22.04-arm
-          - ubuntu-24.04-arm
-        pypy: ['pypy-2.7', 'pypy-3.10', 'pypy-3.11']
+          [
+            ubuntu-22.04,
+            ubuntu-latest,
+            ubuntu-24.04-arm,
+            windows-latest,
+            macos-15-intel,
+            macos-latest
+          ]
+        pypy: ['pypy-3.11']
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: setup-python ${{ matrix.pypy }}
         id: setup-python
@@ -138,19 +130,18 @@ jobs:
       matrix:
         os:
           [
-            macos-latest,
-            windows-latest,
             ubuntu-22.04,
-            ubuntu-22.04-arm,
-            ubuntu-24.04-arm,
             ubuntu-latest,
-            macos-15-intel
+            ubuntu-24.04-arm,
+            windows-latest,
+            macos-15-intel,
+            macos-latest
           ]
-        pypy: ['pypy2.7', 'pypy3.9', 'pypy3.11-nightly', 'pypy3.11']
+        pypy: ['pypy3.11-nightly', 'pypy3.11']
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: setup-python ${{ matrix.pypy }}
         id: setup-python
@@ -172,16 +163,15 @@ jobs:
       matrix:
         os:
           [
-            macos-latest,
-            windows-latest,
             ubuntu-22.04,
-            ubuntu-22.04-arm,
-            ubuntu-24.04-arm,
             ubuntu-latest,
-            macos-15-intel
+            ubuntu-24.04-arm,
+            windows-latest,
+            macos-15-intel,
+            macos-latest
           ]
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Setup PyPy and check latest
         uses: ./
         with:
@@ -214,23 +204,21 @@ jobs:
       matrix:
         os:
           [
-            macos-latest,
-            windows-latest,
             ubuntu-22.04,
-            ubuntu-22.04-arm,
-            ubuntu-24.04-arm,
             ubuntu-latest,
-            macos-15-intel
+            ubuntu-24.04-arm,
+            windows-latest,
+            macos-15-intel,
+            macos-latest
           ]
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Setup PyPy and check latest
         uses: ./
         with:
           python-version: |
             pypy-3.11-v7.3.x
-            pypy-3.10-v7.3.x
-            pypy3.9
+            pypy-3.12-v8.0.x
           check-latest: true
       - name: PyPy and Python version
         run: python --version
@@ -248,13 +236,13 @@ jobs:
         run: |
           EXECUTABLE="pypy-3.11-v7.3.x"
           EXECUTABLE=${EXECUTABLE/-/}  # remove the first '-' in "pypy-X.Y" -> "pypyX.Y" to match executable name
-          EXECUTABLE=${EXECUTABLE%%-*}  # remove any -* suffixe
+          EXECUTABLE=${EXECUTABLE%%-*}  # remove any -* suffix
           ${EXECUTABLE} --version
         shell: bash
       - name: Assert expected binaries (or symlinks) are present
         run: |
-          EXECUTABLE='pypy3.9'
+          EXECUTABLE='pypy-3.12-v8.0.x'
           EXECUTABLE=${EXECUTABLE/pypy-/pypy}  # remove the first '-' in "pypy-X.Y" -> "pypyX.Y" to match executable name
-          EXECUTABLE=${EXECUTABLE%%-*}  # remove any -* suffixe
+          EXECUTABLE=${EXECUTABLE%%-*}  # remove any -* suffix
           ${EXECUTABLE} --version
         shell: bash

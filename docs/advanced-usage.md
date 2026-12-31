@@ -23,7 +23,6 @@
 - [Using `setup-python` on GHES](advanced-usage.md#using-setup-python-on-ghes)
 - [Allow pre-releases](advanced-usage.md#allow-pre-releases)
 - [Using the pip-version input](advanced-usage.md#using-the-pip-version-input)
-- [Using the pip-install input](advanced-usage.md#using-the-pip-install-input)
 
 ## Using the `python-version` input
 
@@ -33,8 +32,8 @@ If there is a specific version of Python that you need and you don't want to wor
 
 ```yaml
 steps:
-- uses: actions/checkout@v6
-- uses: actions/setup-python@v6
+- uses: actions/checkout@v7
+- uses: actions/setup-python@v7
   with:
     python-version: '3.12.6' 
 - run: python my_script.py
@@ -47,8 +46,8 @@ You can specify **only a major and minor version** if you are okay with the most
 
 ```yaml
 steps:
-- uses: actions/checkout@v6
-- uses: actions/setup-python@v6
+- uses: actions/checkout@v7
+- uses: actions/setup-python@v7
   with:
     python-version: '3.13' 
 - run: python my_script.py
@@ -61,10 +60,10 @@ You can specify the version with **prerelease tag** to download and set up an ac
 
 ```yaml
 steps:
-- uses: actions/checkout@v6
-- uses: actions/setup-python@v6
+- uses: actions/checkout@v7
+- uses: actions/setup-python@v7
   with:
-    python-version: '3.14.0-alpha.1'
+    python-version: '3.16.0-alpha.1'
 - run: python my_script.py
 ```
 
@@ -72,8 +71,8 @@ It's also possible to use **x.y-dev syntax** to download and set up the latest p
 
 ```yaml
 steps:
-- uses: actions/checkout@v6
-- uses: actions/setup-python@v6
+- uses: actions/checkout@v7
+- uses: actions/setup-python@v7
   with:
     python-version: '3.14-dev'
 - run: python my_script.py
@@ -85,8 +84,8 @@ Free threaded Python is only available starting with the 3.13 release.
 
 ```yaml
 steps:
-- uses: actions/checkout@v6
-- uses: actions/setup-python@v6
+- uses: actions/checkout@v7
+- uses: actions/setup-python@v7
   with:
     python-version: '3.13t'
 - run: python my_script.py
@@ -96,8 +95,8 @@ Note that the **t** suffix is not `semver` syntax. If you wish to specify a rang
 
 ```yaml
 steps:
-- uses: actions/checkout@v6
-- uses: actions/setup-python@v6
+- uses: actions/checkout@v7
+- uses: actions/setup-python@v7
   with:
     python-version: '>=3.13'
     freethreaded: true
@@ -110,10 +109,10 @@ You can also use several types of ranges that are specified in [semver](https://
 
 ```yaml
 steps:
-- uses: actions/checkout@v6
-- uses: actions/setup-python@v6
+- uses: actions/checkout@v7
+- uses: actions/setup-python@v7
   with:
-    python-version: '>=3.9 <3.14'
+    python-version: '>=3.11 <3.15'
 - run: python my_script.py
 ```
 
@@ -121,8 +120,8 @@ steps:
 
 ```yaml
 steps:
-- uses: actions/checkout@v6
-- uses: actions/setup-python@v6
+- uses: actions/checkout@v7
+- uses: actions/setup-python@v7
   with:
     python-version: '3.13.0-alpha - 3.13.0'
 - run: python my_script.py
@@ -132,8 +131,8 @@ steps:
 
 ```yaml
 steps:
-- uses: actions/checkout@v6
-- uses: actions/setup-python@v6
+- uses: actions/checkout@v7
+- uses: actions/setup-python@v7
   with:
     python-version: '3.x'
 - run: python my_script.py
@@ -145,12 +144,11 @@ The version of PyPy should be specified in the format `pypy<python_version>[-v<p
 The `-v<pypy_version>` parameter is optional and can be skipped. The latest PyPy version will be used in this case.
 
 ```
-pypy3.10 or pypy-3.10 # the latest available version of PyPy that supports Python 3.10
-pypy3.9 or pypy-3.9 # the latest available version of PyPy that supports Python 3.9
-pypy3.7-v7.3.3 or pypy-3.7-v7.3.3 # Python 3.7 and PyPy 7.3.3
-pypy3.7-v7.x or pypy-3.7-v7.x # Python 3.7 and the latest available PyPy 7.x
-pypy3.7-v7.3.3rc1 or pypy-3.7-v7.3.3rc1 # Python 3.7 and preview version of PyPy
-pypy3.7-nightly or pypy-3.7-nightly # Python 3.7 and nightly PyPy
+pypy3.11 or pypy-3.11 # the latest available version of PyPy that supports Python 3.11
+pypy3.11-v7.3.23 or pypy-3.11-v7.3.23 # Python 3.11 and PyPy 7.3.23
+pypy3.11-v7.x or pypy-3.11-v7.x # Python 3.11 and the latest available PyPy 7.x
+pypy3.10-v7.3.12rc1 or pypy-3.10-v7.3.12rc1 # Python 3.10 and preview version of PyPy
+pypy3.11-nightly or pypy-3.11-nightly # Python 3.11 and nightly PyPy
 ```
 
 Download and set up PyPy:
@@ -162,11 +160,11 @@ jobs:
     strategy:
       matrix:
         python-version:
-        - 'pypy3.10' # the latest available version of PyPy that supports Python 3.10
-        - 'pypy3.10-v7.3.17' # Python 3.10 and PyPy 7.3.17
+        - 'pypy3.11' # the latest available version of PyPy that supports Python 3.11
+        - 'pypy3.11-v7.3.23' # Python 3.11 and PyPy 7.3.23
     steps:
-    - uses: actions/checkout@v6
-    - uses: actions/setup-python@v6
+    - uses: actions/checkout@v7
+    - uses: actions/setup-python@v7
       with:
         python-version: ${{ matrix.python-version }}
     - run: python my_script.py
@@ -183,8 +181,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v6
-    - uses: actions/setup-python@v6
+    - uses: actions/checkout@v7
+    - uses: actions/setup-python@v7
       with:
         python-version: |
             3.11
@@ -200,13 +198,12 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v6
-    - uses: actions/setup-python@v6
+    - uses: actions/checkout@v7
+    - uses: actions/setup-python@v7
       with:
         python-version: |
-            pypy-3.10-v7.3.x
-            pypy3.10-nightly
-            pypy3.9
+            pypy-3.11-v7.3.x
+            pypy3.11-nightly
     - run: python my_script.py
 ```
 
@@ -217,14 +214,14 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v6
-    - uses: actions/setup-python@v6
+    - uses: actions/checkout@v7
+    - uses: actions/setup-python@v7
       with:
         python-version: |
             3.11
             3.12
-            pypy3.10-nightly
-            pypy3.10
+            pypy3.11-nightly
+            pypy3.11
             3.13
     - run: python my_script.py
 ```
@@ -239,12 +236,12 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ['3.x', 'pypy3.8', 'pypy3.9' ]
+        python-version: ['3.x', 'pypy3.11', 'pypy3.12' ]
     name: Python ${{ matrix.python-version }} sample
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Set up Python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
           architecture: x64
@@ -261,20 +258,19 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        python-version: ['3.9', '3.10', '3.11', 'pypy3.9']
+        python-version: ['3.11','3.14', 'pypy3.11']
         exclude:
-          - os: macos-latest
-            python-version: '3.9'
-          - os: windows-latest
-            python-version: '3.9'
+          - os: ubuntu-latest
+            python-version: '3.11'
+
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Set up Python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
       - name: Display Python version
-        if: ${{ matrix.python-version != 'pypy3.9' }}  # Use single quotes in expressions for input `python-version`
+        if: ${{ matrix.python-version != 'pypy3.11' }}  # Use single quotes in expressions for input `python-version`
         run: python --version
 ```
 
@@ -286,8 +282,8 @@ jobs:
 
 ```yaml
 steps:
-- uses: actions/checkout@v6
-- uses: actions/setup-python@v6
+- uses: actions/checkout@v7
+- uses: actions/setup-python@v7
   with:
     python-version-file: '.python-version' # Read python version from a file .python-version
 - run: python my_script.py
@@ -295,8 +291,8 @@ steps:
 
 ```yaml
 steps:
-- uses: actions/checkout@v6
-- uses: actions/setup-python@v6
+- uses: actions/checkout@v7
+- uses: actions/setup-python@v7
   with:
     python-version-file: 'pyproject.toml' # Read python version from a file pyproject.toml
 - run: python my_script.py
@@ -304,8 +300,8 @@ steps:
 
 ```yaml
 steps:
-- uses: actions/checkout@v6
-- uses: actions/setup-python@v6
+- uses: actions/checkout@v7
+- uses: actions/setup-python@v7
   with:
     python-version-file: '.tool-versions' # Read python version from a file .tool-versions
 - run: python my_script.py
@@ -313,8 +309,8 @@ steps:
 
 ```yaml
 steps:
-- uses: actions/checkout@v6
-- uses: actions/setup-python@v6
+- uses: actions/checkout@v7
+- uses: actions/setup-python@v7
   with:
     python-version-file: 'Pipfile' # Read python version from a file Pipfile
 - run: python my_script.py
@@ -328,8 +324,8 @@ If `check-latest` is set to `true`, the action first checks if the cached versio
 
 ```yaml
 steps:
-  - uses: actions/checkout@v6
-  - uses: actions/setup-python@v6
+  - uses: actions/checkout@v7
+  - uses: actions/setup-python@v7
     with:
       python-version: '3.13'
       check-latest: true
@@ -343,8 +339,8 @@ steps:
 **Caching pipenv dependencies:**
 ```yaml
 steps:
-- uses: actions/checkout@v6
-- uses: actions/setup-python@v6
+- uses: actions/checkout@v7
+- uses: actions/setup-python@v7
   with:
     python-version: '3.13'
     cache: 'pipenv'
@@ -356,10 +352,10 @@ steps:
 **Caching poetry dependencies:**
 ```yaml
 steps:
-- uses: actions/checkout@v6
+- uses: actions/checkout@v7
 - name: Install poetry
   run: pipx install poetry
-- uses: actions/setup-python@v6
+- uses: actions/setup-python@v7
   with:
     python-version: '3.13'
     cache: 'poetry'
@@ -371,8 +367,8 @@ steps:
 **Using a list of file paths to cache dependencies**
 ```yaml
 steps:
-- uses: actions/checkout@v6
-- uses: actions/setup-python@v6
+- uses: actions/checkout@v7
+- uses: actions/setup-python@v7
   with:
     python-version: '3.13'
     cache: 'pipenv'
@@ -386,8 +382,8 @@ steps:
 **Using wildcard patterns to cache dependencies**
 ```yaml
 steps:
-- uses: actions/checkout@v6
-- uses: actions/setup-python@v6
+- uses: actions/checkout@v7
+- uses: actions/setup-python@v7
   with:
     python-version: '3.13'
     cache: 'pip'
@@ -398,8 +394,8 @@ steps:
 **Using a list of wildcard patterns to cache dependencies**
 ```yaml
 steps:
-- uses: actions/checkout@v6
-- uses: actions/setup-python@v6
+- uses: actions/checkout@v7
+- uses: actions/setup-python@v7
   with:
     python-version: '3.13'
     cache: 'pip'
@@ -413,8 +409,8 @@ steps:
 
 ```yaml
 steps:
-- uses: actions/checkout@v6
-- uses: actions/setup-python@v6
+- uses: actions/checkout@v7
+- uses: actions/setup-python@v7
   with:
     python-version: '3.13'
     cache: 'pip'
@@ -429,18 +425,18 @@ steps:
 
 ### `python-version`
 
-Using **python-version** output, it's possible to get the precise Python or PyPy version installed by the action. This output is useful when the input `python-version` is given as a range (e.g. 3.9.0 - 3.12.0, 3.x ), but down the line you need to operate (such as in an `if:` statement) with the exact installed version (e.g. 3.12.0). 
+Using **python-version** output, it's possible to get the precise Python or PyPy version installed by the action. This output is useful when the input `python-version` is given as a range (e.g. 3.11.0 - 3.14.0, 3.x ), but down the line you need to operate (such as in an `if:` statement) with the exact installed version (e.g. 3.12.0). 
 
 ```yaml
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v6
-    - uses: actions/setup-python@v6
+    - uses: actions/checkout@v7
+    - uses: actions/setup-python@v7
       id: cp312
       with:
-        python-version: "3.9.0 - 3.12.0"
+        python-version: "3.11.0 - 3.14.0"
     - run: echo '${{ steps.cp312.outputs.python-version }}'
 ```
 
@@ -453,8 +449,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v6
-    - uses: actions/setup-python@v6
+    - uses: actions/checkout@v7
+    - uses: actions/setup-python@v7
       id: cp313
       with:
         python-version: "3.13"
@@ -469,8 +465,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v6
-    - uses: actions/setup-python@v6
+    - uses: actions/checkout@v7
+    - uses: actions/setup-python@v7
       id: cp313
       with:
         python-version: "3.13.0"
@@ -500,8 +496,8 @@ Such a requirement on side-effect could be because you don't want your composite
 
 ```yaml
  steps:
-   - uses: actions/checkout@v6
-   - uses: actions/setup-python@v6
+   - uses: actions/checkout@v7
+   - uses: actions/setup-python@v7
      id: cp313
      with:
        python-version: '3.13'
@@ -525,6 +521,46 @@ Such a requirement on side-effect could be because you don't want your composite
 
 >**Note:** Python versions used in this action are generated in the [python-versions](https://github.com/actions/python-versions) repository. For macOS and Ubuntu images, python versions are built from the source code. For Windows, the python-versions repository uses installation executable. For more information please refer to the [python-versions](https://github.com/actions/python-versions) repository.
 
+#### Using a custom mirror
+
+The `mirror` input lets you point `setup-python` at a different location for CPython distributions — a personal fork of `actions/python-versions`, an internal mirror, or any server that hosts a `versions-manifest.json` at its root plus the tarballs referenced by that manifest. Default: `https://raw.githubusercontent.com/actions/python-versions/main`.
+
+The manifest is resolved as follows:
+
+- If `mirror` matches `https://raw.githubusercontent.com/{owner}/{repo}/{branch}`, the manifest is fetched via the GitHub REST API (giving you the 5000/hr authenticated rate limit when a token is present).
+- Otherwise, the action fetches `{mirror}/versions-manifest.json` via a direct HTTP GET.
+
+Authentication is decided by the host of each request, so neither credential reaches a server you did not nominate:
+
+- Requests to the host named in `mirror` use `mirror-token`, sent **verbatim** as the `Authorization` header. Include a scheme if your mirror expects one — `Bearer <token>`, `Basic <base64>`, or `token <token>` for a GitHub host. This covers both the manifest fetch and the tarball downloads.
+- Requests to `github.com`, `*.github.com`, or `*.githubusercontent.com` use `token`, sent as `token <token>`. A manifest that points its `download_url` at a GitHub host therefore keeps working without `mirror-token` being leaked to it.
+- Any other host is requested anonymously.
+- One exception: when `mirror` is a GitHub repo URL, the manifest is fetched from `api.github.com`, and `mirror-token` is preferred there (with the `token ` prefix the API requires) because naming a repo mirror is an explicit instruction to read that repo.
+
+Point at a personal fork of `actions/python-versions` (uses the default `token`, fetched via the GitHub API):
+
+```yaml
+- uses: actions/setup-python@v7
+  with:
+    python-version: '3.12'
+    mirror: https://raw.githubusercontent.com/my-org/python-versions/main
+```
+
+Point at an internal mirror with its own credential:
+
+```yaml
+- uses: actions/setup-python@v7
+  with:
+    python-version: '3.12'
+    mirror: https://python-mirror.internal.example
+    mirror-token: ${{ secrets.PYTHON_MIRROR_TOKEN }}
+```
+
+Caveats:
+
+- `mirror` and `mirror-token` apply to **CPython only**. PyPy resolves from `downloads.python.org` and GraalPy from the GitHub releases API; both ignore these inputs, and the action warns if you set `mirror` alongside a `pypy-*` or `graalpy-*` version.
+- Branch names containing `/` cannot be used with a `raw.githubusercontent.com` mirror, because `.../{owner}/{repo}/feature/riscv` is indistinguishable from a repo path. Such a mirror still works and is still authenticated with your `token` (raw.githubusercontent.com is a GitHub host), but the manifest is fetched directly from the raw URL rather than through the GitHub REST API; the action warns when this happens. Use a branch without a slash to get the REST API path. The `refs/heads/{branch}` form (for example `.../actions/python-versions/refs/heads/main`) is recognized and routes through the REST API.
+
 ### PyPy
 
  `setup-python` is able to configure **PyPy** from two sources:
@@ -532,7 +568,7 @@ Such a requirement on side-effect could be because you don't want your composite
 - Preinstalled versions of PyPy in the tool cache on GitHub-hosted runners
   - For detailed information regarding the available versions of PyPy that are installed, see [Supported software](https://docs.github.com/en/actions/reference/specifications-for-github-hosted-runners#supported-software).
   - For the latest PyPy release, all versions of Python are cached.
-  - Cache is updated with a 1-2 week delay. If you specify the PyPy version as `pypy3.10` or `pypy-3.10`, the cached version will be used although a newer version is available. If you need to start using the recently released version right after release, you should specify the exact PyPy version using `pypy3.10-v7.3.17` or `pypy-3.10-v7.3.17`.
+  - Cache is updated with a 1-2 week delay. If you specify the PyPy version as `pypy3.11` or `pypy-3.11`, the cached version will be used although a newer version is available. If you need to start using the recently released version right after release, you should specify the exact PyPy version using `pypy3.11-v7.3.23` or `pypy-3.11-v7.3.23`.
 
 - Downloadable PyPy versions from the [official PyPy site](https://downloads.python.org/pypy/).
   - All available versions that we can download are listed in [versions.json](https://downloads.python.org/pypy/versions.json) file.
@@ -646,8 +682,8 @@ jobs:
         python_version: ["3.14"]
 
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "${{ matrix.python_version }}"
           allow-prereleases: true
@@ -661,9 +697,9 @@ The version of Pip should be specified in the format `major`, `major.minor`, or 
 
 ```yaml
       steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Set up Python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v7
         with:
           python-version: '3.13'
           pip-version: '25.0.1'
@@ -673,22 +709,3 @@ The version of Pip should be specified in the format `major`, `major.minor`, or 
 > The `pip-version` input is supported only with standard Python versions. It is not available when using PyPy or GraalPy.
 
 > Using a specific or outdated version of pip may result in compatibility or security issues and can cause job failures. For best practices and guidance, refer to the official [pip documentation](https://pip.pypa.io/en/stable/).
-
-## Using the pip-install input
-
-The `pip-install` input allows you to install dependencies as part of the Python setup step.
-
-
-```yaml
-      steps:
-      - uses: actions/checkout@v6
-      - name: Set up Python
-        uses: actions/setup-python@v6
-        with:
-          python-version: '3.13'
-          pip-install: -r requirements.txt
-```
-> Note: This feature is intended for standard pip-based dependency installations.
-For complex workflows, or alternative package managers (e.g., poetry, pipenv), we recommend using separate steps to maintain clarity and flexibility.
-
-> The `pip-install` input mirrors the flexibility of a standard pip install command and supports most of its arguments.
